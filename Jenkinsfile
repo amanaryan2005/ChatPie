@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        AWS_REGION = 'us-east-1' // Change to your bucket region if different
+        AWS_REGION = 'us-east-1' // Update with your actual S3 region
         S3_BUCKET  = 's3://chatpie'
     }
 
@@ -17,8 +17,14 @@ pipeline {
             steps {
                 script {
                     if (fileExists('package.json')) {
-                        sh 'npm install'
-                        sh 'npm run build'
+                        echo 'Found package.json, running build...'
+                        if (isUnix()) {
+                            sh 'npm install'
+                            sh 'npm run build'
+                        } else {
+                            bat 'npm install'
+                            bat 'npm run build'
+                        }
                     } else {
                         echo 'No package.json found. Skipping build stage...'
                     }
@@ -28,7 +34,6 @@ pipeline {
 
         stage('Deploy to S3') {
             steps {
-                // Binding specifically for 'AWS Credentials' type
                 withCredentials([[
                     $class: 'AmazonWebServicesCredentialsBinding',
                     credentialsId: 'aws-credentials-id',
@@ -36,6 +41,7 @@ pipeline {
                     secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
                 ]]) {
                     script {
+                        // Detect output folder
                         def BUILD_DIR = '.'
                         if (fileExists('dist')) {
                             BUILD_DIR = 'dist'
@@ -43,13 +49,14 @@ pipeline {
                             BUILD_DIR = 'build'
                         }
 
-                        echo "Deploying ${BUILD_DIR} to ${env.S3_BUCKET}..."
+                        echo "Deploying directory '${BUILD_DIR}' to ${env.S3_BUCKET}..."
 
-                        sh """
-                            aws s3 sync ${BUILD_DIR} ${env.S3_BUCKET} \
-                                --region ${env.AWS_REGION} \
-                                --delete
-                        """
+                        // Run cross-platform AWS S3 Sync command
+                        if (isUnix()) {
+                            sh "aws s3 sync ${BUILD_DIR} ${env.S3_BUCKET} --region ${env.AWS_REGION} --delete"
+                        } else {
+                            bat "aws s3 sync ${BUILD_DIR} ${env.S3_BUCKET} --region ${env.AWS_REGION} --delete"
+                        }
                     }
                 }
             }
@@ -61,7 +68,7 @@ pipeline {
             echo 'Deployment successful!'
         }
         failure {
-            echo 'Pipeline failed.'
+            echo 'Pipeline failed. Check the console output above.'
         }
     }
 }
