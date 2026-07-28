@@ -1,14 +1,15 @@
 pipeline {
     agent any
-    environment {
-        // 'aws-credentials-id' matches the ID you set in Jenkins
-        AWS_CRED = credentials('aws-credentials-id') 
-    }
+
     stages {
-        stage('Deploy') {
+        stage('Deploy to S3') {
             steps {
-                withAWS(credentials: 'aws-credentials-id', region: 'us-east-1') {
-                    sh 'aws s3 sync dist/ s3://chatpie --delete'
+                withCredentials([usernamePassword(
+                    credentialsId: 'aws-credentials-id', 
+                    usernameVariable: 'AWS_ACCESS_KEY_ID', 
+                    passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                )]) {
+                    sh 'aws s3 sync dist/ s3://chatpie --region us-east-1 --delete'
                 }
             }
         }
