@@ -25,8 +25,8 @@ export default function Auth() {
     try {
       await authService.sendOtp(email)
       setStep('otp')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError((err as Error).message)
     } finally {
       setLoading(false)
     }
@@ -52,8 +52,8 @@ export default function Auth() {
       const user = await authService.signInWithPassword(email, password)
       login(mapSupabaseUser(user))
       navigate('/discover')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError((err as Error).message)
       setLoading(false)
     }
   }
@@ -67,8 +67,8 @@ export default function Auth() {
       const user = await authService.verifyOtpAndSetPassword(email, otp, password, username)
       login(mapSupabaseUser(user))
       navigate('/profile/setup')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError((err as Error).message)
       setLoading(false)
     }
   }
