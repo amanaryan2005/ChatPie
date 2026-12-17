@@ -59,8 +59,8 @@ export default function ProfileSetup() {
       if (profileError) throw profileError
 
       navigate('/discover')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError((err as Error).message)
       setLoading(false)
     }
   }
